@@ -9,9 +9,9 @@
 
 ## ROS2Drive Studio · macOS / Ubuntu
 
-> New experimental native runner and browser viewer. The macOS and Ubuntu builds have not yet been verified in CI; see [Native setup](docs/native-simulation.md).
+> Experimental ROS-free C++ runner and browser viewer. GitHub Actions builds and runs the native smoke tests on macOS and Ubuntu; see [native CI](https://github.com/frankwang98/ROS2Drive/actions/workflows/native.yml) and [native setup](docs/native-simulation.md).
 
-[Open Studio (GitHub Pages when enabled)](https://frankwang98.github.io/ROS2Drive/studio/) · [Studio source](studio/) · [Native build guide](docs/native-simulation.md)
+[Studio source](studio/) · [Native build guide](docs/native-simulation.md). To open the viewer locally, use the commands below.
 
 ```bash
 # From repository root, macOS or Ubuntu (CMake + Ninja + C++17)
@@ -23,7 +23,7 @@ python3 -m http.server 8000
 # http://localhost:8000/studio/
 ```
 
-The browser Studio renders recorded output from the **same C++ VehicleRuntime / SimulationEngine** as the ROS build; no duplicate JS planning or physics engine. It currently provides playback, planned trajectory and vehicle visualization, plus **draft waypoint editing/export**. The exported draft is **not yet imported by the native runner**. Live WebSocket, ROS adapter, and editable mission execution remain planned, not implemented.
+The browser Studio renders recorded output from the **same C++ VehicleRuntime / SimulationEngine** as the ROS build; no duplicate JS planning or physics engine. It currently provides playback, planned trajectory and vehicle visualization, plus **draft waypoint editing/export**. The exported draft is **not yet imported by the native runner**. Studio does not provide live ROS/WebSocket visualization or execute edited routes. The separate Cloud MQTT bridge is not part of this Studio workflow.
 
 ### Four scenarios
 
