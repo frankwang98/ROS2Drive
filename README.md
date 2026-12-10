@@ -9,7 +9,7 @@
 
 ## ROS2Drive Studio · macOS / Ubuntu
 
-The project has three core parts: **Runtime** (vehicle autonomy), **Simulator** (native execution and regression), and **Studio** (browser engineering tools). Studio is static and local-first, with no additional server or database. Its Map & Route editor exports draft JSON/CSV, Trajectory Analyzer compares local CSV geometry and fields, and Toolkit provides angle, rigid transform, bicycle-model and stopping-distance calculations. Draft maps are not yet executable by Runtime; CSV comparison is visual, not synchronized error evaluation.
+The project has three core parts: **Runtime** (vehicle autonomy), **Simulator** (native execution and regression), and **Studio** (browser engineering tools). Studio is static and local-first, with no additional server or database. Its Map & Route editor exports draft JSON/CSV, Trajectory Analyzer compares local CSV geometry and fields, and Toolkit provides angle, rigid transform, bicycle-model and stopping-distance calculations. The browser simulator uses the same C++ core compiled to WebAssembly. Custom route and circular obstacles are executable via the Map & Route editor; lane and stop layers remain visual drafts. The latest result is stored locally in IndexedDB for replay and trajectory analysis. Each run is limited to 1200 steps (60 s at default dt); CSV comparison is visual, not synchronized error evaluation. No server is required. Browser build and execution must pass Pages CI and browser validation.
 
 [**Open online Studio (GitHub Pages)**](https://frankwang98.github.io/ROS2Drive/) · Four prerecorded C++ scenarios, no installation required. Availability depends on the Pages deployment. This is replay, not live simulation.
 

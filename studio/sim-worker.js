@@ -1,0 +1,2 @@
+'use strict';
+self.onmessage=async e=>{try{importScripts('simulator.js');const m=await createSimulator({print:()=>{},printErr:()=>{}});m.FS.writeFile('/custom.map',e.data.text);m.callMain(['--map','/custom.map','--steps','1200','--output','/recording.json']);const recording=JSON.parse(m.FS.readFile('/recording.json',{encoding:'utf8'}));if(recording.format!=='ROS2DriveStudioV1'||!recording.frames.length)throw Error('Invalid simulation result');self.postMessage({recording});}catch(err){self.postMessage({error:String(err)});}};

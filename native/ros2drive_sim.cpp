@@ -5,6 +5,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <sstream>
 #include "planning/reference_path_planner.hpp"
 #include "scenario/agriculture_route_scenario.hpp"
 #include "scenario/mining_haul_scenario.hpp"
@@ -33,9 +34,38 @@ static void route(std::ostream& out, const std::vector<Pose2D>& points) {
   }
   out << "]";
 }
+static ScenarioDefinition customScene(const std::string& path) {
+  std::ifstream in(path);
+  std::string magic;
+  if (!(in >> magic) || magic != "ROS2DriveScenarioV1") throw std::invalid_argument("invalid scenario header");
+  ScenarioDefinition scene;
+  scene.id="custom"; scene.default_behavior_profile="PortTransport";
+  sdc::scenario::Lane lane; lane.id="route"; lane.speed_limit=1.2;
+  std::size_t n=0;
+  if (!(in >> n) || n<2 || n>2000) throw std::invalid_argument("route count must be 2..2000");
+  for(std::size_t i=0;i<n;++i) {
+    Pose2D p;
+    if (!(in >> p.x >> p.y) || !std::isfinite(p.x) || !std::isfinite(p.y) || std::abs(p.x)>1e6 || std::abs(p.y)>1e6) throw std::invalid_argument("invalid route point");
+    if(i && std::hypot(p.x-lane.centerline.back().x,p.y-lane.centerline.back().y)<0.01) throw std::invalid_argument("duplicate consecutive points");
+    lane.centerline.push_back(p);
+  }
+  for(std::size_t i=0;i+1<n;++i) lane.centerline[i].yaw=std::atan2(lane.centerline[i+1].y-lane.centerline[i].y,lane.centerline[i+1].x-lane.centerline[i].x);
+  lane.centerline.back().yaw=lane.centerline[n-2].yaw;
+  scene.initial_pose=lane.centerline.front();
+  scene.road_network.lanes.push_back(lane); scene.default_route_lane_ids={"route"};
+  if (!(in >> n) || n>2000) throw std::invalid_argument("invalid obstacle count");
+  for(std::size_t i=0;i<n;++i) {
+    sdc::domain::Obstacle o; o.id=std::to_string(i);
+    if (!(in >> o.pose.x >> o.pose.y >> o.radius) || !std::isfinite(o.pose.x) || !std::isfinite(o.pose.y) || !std::isfinite(o.radius) || std::abs(o.pose.x)>1e6 || std::abs(o.pose.y)>1e6 || o.radius<=0 || o.radius>1000) throw std::invalid_argument("invalid obstacle");
+    scene.static_obstacles.push_back(o);
+  }
+  std::string extra; if(in >> extra) throw std::invalid_argument("unexpected scenario data");
+  scene.default_mission.id="custom-route"; scene.default_mission.speed_limit=1.2;
+  return scene;
+}
 int main(int argc, char** argv) {
   try {
-    std::string id="port_transport", output="recording.json";
+    std::string id="port_transport", output="recording.json", custom;
     int steps=800;
     double dt=0.05;
     for(int i=1;i<argc;++i) {
@@ -45,6 +75,7 @@ int main(int argc, char** argv) {
         return argv[++i];
       };
       if(a=="--scenario") id=value();
+      else if(a=="--map") custom=value();
       else if(a=="--output") output=value();
       else if(a=="--steps") steps=std::stoi(value());
       else if(a=="--dt") dt=std::stod(value());
@@ -55,7 +86,8 @@ int main(int argc, char** argv) {
     }
     if(steps<=0 || steps>1000000 || !std::isfinite(dt) || dt<=0 || dt>1)
       throw std::invalid_argument("invalid steps or dt");
-    auto scene=scenarioFor(id);
+    auto scene=custom.empty()?scenarioFor(id):customScene(custom);
+    id=scene.id;
     std::string reason;
     if(!sdc::scenario::validate(scene,reason))
       throw std::runtime_error("invalid scenario: "+reason);

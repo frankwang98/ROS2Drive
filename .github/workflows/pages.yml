@@ -21,14 +21,23 @@ jobs:
         run: cmake --build build-native --parallel 2
       - name: Test
         run: ctest --test-dir build-native --output-on-failure
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: '3.1.64'
+      - name: Build browser C++ simulator
+        run: |
+          emcmake cmake -S native -B build-wasm -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-wasm --target ros2drive_sim --parallel 2
       - name: Check Studio JavaScript
         run: |
           node --check studio/studio.js
           node --check studio/tools.js
+          node --check studio/sim-worker.js
       - name: Generate real C++ recordings
         run: |
           mkdir -p site/recordings
-          cp studio/index.html studio/style.css studio/studio.js studio/tools.html studio/tools.js site/
+          cp studio/index.html studio/style.css studio/studio.js studio/tools.html studio/tools.js studio/sim-worker.js site/
+          cp build-wasm/simulator.js build-wasm/simulator.wasm site/
           for scene in ring_demo mining_haul port_transport agriculture_route; do
             ./build-native/ros2drive_sim --scenario "$scene" --steps 800 --output "site/recordings/$scene.json"
           done

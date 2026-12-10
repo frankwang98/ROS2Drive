@@ -37,3 +37,10 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME native_live_protocol
     COMMAND "${Python3_EXECUTABLE}" "${SDC_ROOT}/native/test_live_protocol.py" "$<TARGET_FILE:ros2drive_live>")
 endif()
+
+if(EMSCRIPTEN)
+  set_target_properties(ros2drive_sim PROPERTIES OUTPUT_NAME "simulator" SUFFIX ".js")
+  target_compile_options(sdc_runtime_core PRIVATE -fexceptions)
+  target_compile_options(ros2drive_sim PRIVATE -fexceptions)
+  target_link_options(ros2drive_sim PRIVATE -fexceptions "-sMODULARIZE=1" "-sEXPORT_NAME=createSimulator" "-sENVIRONMENT=worker" "-sINVOKE_RUN=0" "-sEXIT_RUNTIME=0" "-sALLOW_MEMORY_GROWTH=1" "-sEXPORTED_RUNTIME_METHODS=['FS','callMain']" "-sFORCE_FILESYSTEM=1")
+endif()
