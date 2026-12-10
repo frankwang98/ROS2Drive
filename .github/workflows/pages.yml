@@ -21,10 +21,14 @@ jobs:
         run: cmake --build build-native --parallel 2
       - name: Test
         run: ctest --test-dir build-native --output-on-failure
+      - name: Check Studio JavaScript
+        run: |
+          node --check studio/studio.js
+          node --check studio/tools.js
       - name: Generate real C++ recordings
         run: |
           mkdir -p site/recordings
-          cp studio/index.html studio/style.css studio/studio.js site/
+          cp studio/index.html studio/style.css studio/studio.js studio/tools.html studio/tools.js site/
           for scene in ring_demo mining_haul port_transport agriculture_route; do
             ./build-native/ros2drive_sim --scenario "$scene" --steps 800 --output "site/recordings/$scene.json"
           done

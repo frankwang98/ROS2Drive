@@ -9,6 +9,8 @@
 
 ## ROS2Drive Studio · macOS / Ubuntu
 
+The project has three core parts: **Runtime** (vehicle autonomy), **Simulator** (native execution and regression), and **Studio** (browser engineering tools). Studio is static and local-first, with no additional server or database. Its Map & Route editor exports draft JSON/CSV, Trajectory Analyzer compares local CSV geometry and fields, and Toolkit provides angle, rigid transform, bicycle-model and stopping-distance calculations. Draft maps are not yet executable by Runtime; CSV comparison is visual, not synchronized error evaluation.
+
 [**Open online Studio (GitHub Pages)**](https://frankwang98.github.io/ROS2Drive/) · Four prerecorded C++ scenarios, no installation required. Availability depends on the Pages deployment. This is replay, not live simulation.
 
 > Experimental ROS-free C++ runner and browser viewer. GitHub Actions builds and runs the native smoke tests on macOS and Ubuntu; see [native CI](https://github.com/frankwang98/ROS2Drive/actions/workflows/native.yml) and [native setup](docs/native-simulation.md).
