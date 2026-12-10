@@ -59,13 +59,15 @@ function tick(ts){
 $('play').onclick=()=>{if(!data)return;if(index===data.frames.length-1)index=0;playing=!playing;last=0;accumulator=0;$('play').textContent=playing?'Ⅱ Pause':'▶ Play';render();};
 $('reset').onclick=()=>{index=0;playing=false;$('play').textContent='▶ Play';render();};
 $('timeline').oninput=e=>{index=Number(e.target.value);render();};
-$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{load(JSON.parse(await f.text()));}catch(err){message(err.message);}};
-$('reload').onclick=async()=>{try{const res=await fetch('recording.json?ts='+Date.now(),{cache:'no-store'});if(!res.ok)throw Error('No recording.json found. Generate it with ros2drive_sim first.');load(await res.json());}catch(err){message(err.message);}};
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;controller?.abort();const id=++requestId;$('demo').value='';try{const d=JSON.parse(await f.text());if(id===requestId)load(d);}catch(err){if(id===requestId)message(err.message);}};
+let requestId=0,controller=null;
+async function loadDemo(){const id=++requestId;controller?.abort();controller=new AbortController();playing=false;$('play').textContent='▶ Play';const scene=$('demo').value;message('Loading recording…');try{const url=scene?'recordings/'+scene+'.json':'recording.json';const res=await fetch(url,{signal:controller.signal,cache:'no-cache'});if(!res.ok)throw Error('Recording unavailable. Select a published demo or generate recording.json locally.');const d=await res.json();if(id===requestId)load(d);}catch(err){if(id===requestId&&err.name!=='AbortError')message(err.message);}}
+$('reload').onclick=loadDemo;$('demo').onchange=loadDemo;
 $('edit').onclick=()=>{editing=!editing;$('edit').textContent='Edit route: '+(editing?'ON':'OFF');};
 $('clear').onclick=()=>{draft=[];render();};
 canvas.addEventListener('click',e=>{if(!editing)return;const r=canvas.getBoundingClientRect();const p=transform().from(e.clientX-r.left,e.clientY-r.top);draft.push({x:p.x,y:p.y,yaw:0,z:0});render();});
 $('export').onclick=()=>{if(draft.length<2){message('Add at least two draft waypoints.');return;}const blob=new Blob([JSON.stringify({format:'ROS2DriveRouteDraftV1',scenario:data?.scenario||null,waypoints:draft},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='route-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);message('Draft exported. This does not automatically modify the C++ mission.');};
 for(const id of ['lanes','route','trajectory','obstacles'])$(id).onchange=render;
 new ResizeObserver(render).observe(canvas);requestAnimationFrame(tick);
-$('reload').click();
+fetch('recordings/manifest.json').then(r=>{if(!r.ok)throw Error('local');return r.json();}).then(()=>{if(requestId===0){$('demo').value='port_transport';loadDemo();}}).catch(()=>{if(requestId===0)loadDemo();});
 })();

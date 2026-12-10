@@ -9,6 +9,8 @@
 
 ## ROS2Drive Studio · macOS / Ubuntu
 
+[**Open online Studio (GitHub Pages)**](https://frankwang98.github.io/ROS2Drive/) · Four prerecorded C++ scenarios, no installation required. Availability depends on the Pages deployment. This is replay, not live simulation.
+
 > Experimental ROS-free C++ runner and browser viewer. GitHub Actions builds and runs the native smoke tests on macOS and Ubuntu; see [native CI](https://github.com/frankwang98/ROS2Drive/actions/workflows/native.yml) and [native setup](docs/native-simulation.md).
 
 [Studio source](studio/) · [Native build guide](docs/native-simulation.md). To open the viewer locally, use the commands below.
