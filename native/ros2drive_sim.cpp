@@ -148,10 +148,17 @@ int main(int argc, char** argv) {
 #endif
     }
     out << "]}\n";
+    out.close();
     if(!out)throw std::runtime_error("write failed");
+#ifdef __EMSCRIPTEN__
+    EM_ASM({ if(Module.onDone) Module.onDone(); });
+#endif
     std::cout<<"Wrote "<<steps<<" frames to "<<output<<"\n";
   } catch(const std::exception& e) {
     std::cerr<<"ros2drive_sim: "<<e.what()<<"\n";
+#ifdef __EMSCRIPTEN__
+    EM_ASM({ if(Module.onFailure) Module.onFailure(UTF8ToString($0)); }, e.what());
+#endif
     return 1;
   }
 }

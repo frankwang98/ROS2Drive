@@ -1,2 +1,32 @@
 'use strict';
-self.onmessage=async e=>{try{importScripts('simulator.js');const m=await createSimulator({print:()=>{},printErr:s=>self.postMessage({log:s}),onFrame:s=>self.postMessage({frame:JSON.parse(s)})});m.FS.writeFile('/custom.map',e.data.text);await m.callMain(['--scenario',e.data.scene,'--map','/custom.map','--steps',String(e.data.steps),'--output','/recording.json']);const recording=JSON.parse(m.FS.readFile('/recording.json',{encoding:'utf8'}));if(!recording.frames?.length)throw Error('No simulation frames');self.postMessage({done:true});}catch(err){self.postMessage({error:String(err)});}};
+// Asyncify may suspend main before callMain returns. Only C++ completion
+// callbacks indicate completion; never parse an in-progress recording file.
+self.onmessage=async e=>{
+  let terminal=false, count=0;
+  const fail=error=>{if(!terminal){terminal=true;self.postMessage({error:String(error)});}};
+  try{
+    importScripts('simulator.js');
+    const m=await createSimulator({
+      print:()=>{},
+      printErr:s=>self.postMessage({log:s}),
+      onAbort:fail,
+      onFailure:fail,
+      onFrame:s=>{
+        if(terminal)return;
+        try{
+          const frame=JSON.parse(s);
+          if(!Number.isFinite(frame.t)||!Number.isFinite(frame.pose?.x)||!Number.isFinite(frame.pose?.y)||!Number.isFinite(frame.pose?.yaw)||!Number.isFinite(frame.speed)||!Number.isFinite(frame.steering))throw Error('Non-finite runtime state');
+          count++;
+          self.postMessage({frame});
+        }catch(err){fail('Frame '+(count+1)+': '+err.message);}
+      },
+      onDone:()=>{
+        if(terminal)return;
+        if(count!==e.data.steps){fail('Incomplete simulation: '+count+' / '+e.data.steps+' frames');return;}
+        terminal=true;self.postMessage({done:true});
+      }
+    });
+    m.FS.writeFile('/custom.map',e.data.text);
+    await m.callMain(['--scenario',e.data.scene,'--map','/custom.map','--steps',String(e.data.steps),'--output','/recording.json']);
+  }catch(err){fail(err);}
+};
