@@ -5,8 +5,10 @@ self.onmessage=async e=>{
   let terminal=false, count=0;
   const fail=error=>{if(!terminal){terminal=true;self.postMessage({error:String(error)});}};
   try{
-    importScripts('simulator.js');
+    const version=new URL(self.location.href).searchParams.get('v')||'dev';
+    importScripts('simulator.js?v='+encodeURIComponent(version));
     const m=await createSimulator({
+      locateFile:(path,prefix)=>prefix+path+'?v='+encodeURIComponent(version),
       print:()=>{},
       printErr:s=>self.postMessage({log:s}),
       onAbort:fail,

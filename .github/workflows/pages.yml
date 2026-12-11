@@ -54,6 +54,7 @@ jobs:
               print(scene, len(d['frames']), p.stat().st_size)
           Path('site/recordings/manifest.json').write_text(json.dumps(scenes))
           PY
+          sed -i "s/__BUILD_SHA__/${GITHUB_SHA}/g" site/index.html
           touch site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
