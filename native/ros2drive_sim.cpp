@@ -6,6 +6,9 @@
 #include <stdexcept>
 #include <string>
 #include <sstream>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include "planning/reference_path_planner.hpp"
 #include "scenario/agriculture_route_scenario.hpp"
 #include "scenario/mining_haul_scenario.hpp"
@@ -34,13 +37,14 @@ static void route(std::ostream& out, const std::vector<Pose2D>& points) {
   }
   out << "]";
 }
-static ScenarioDefinition customScene(const std::string& path) {
+static ScenarioDefinition customScene(const std::string& path, const std::string& id) {
   std::ifstream in(path);
   std::string magic;
   if (!(in >> magic) || magic != "ROS2DriveScenarioV1") throw std::invalid_argument("invalid scenario header");
-  ScenarioDefinition scene;
-  scene.id="custom"; scene.default_behavior_profile="PortTransport";
-  sdc::scenario::Lane lane; lane.id="route"; lane.speed_limit=1.2;
+  ScenarioDefinition scene=scenarioFor(id);
+  scene.road_network.lanes.clear(); scene.static_obstacles.clear();
+  scene.default_mission=sdc::domain::Mission{};
+  sdc::scenario::Lane lane; lane.id="route"; lane.speed_limit=scene.vehicle_constraints.maximum_speed;
   std::size_t n=0;
   if (!(in >> n) || n<2 || n>2000) throw std::invalid_argument("route count must be 2..2000");
   for(std::size_t i=0;i<n;++i) {
@@ -60,7 +64,7 @@ static ScenarioDefinition customScene(const std::string& path) {
     scene.static_obstacles.push_back(o);
   }
   std::string extra; if(in >> extra) throw std::invalid_argument("unexpected scenario data");
-  scene.default_mission.id="custom-route"; scene.default_mission.speed_limit=1.2;
+  scene.default_mission.id="custom-route"; scene.default_mission.speed_limit=scene.vehicle_constraints.maximum_speed;
   return scene;
 }
 int main(int argc, char** argv) {
@@ -86,7 +90,7 @@ int main(int argc, char** argv) {
     }
     if(steps<=0 || steps>1000000 || !std::isfinite(dt) || dt<=0 || dt>1)
       throw std::invalid_argument("invalid steps or dt");
-    auto scene=custom.empty()?scenarioFor(id):customScene(custom);
+    auto scene=custom.empty()?scenarioFor(id):customScene(custom,id);
     id=scene.id;
     std::string reason;
     if(!sdc::scenario::validate(scene,reason))
@@ -121,19 +125,27 @@ int main(int argc, char** argv) {
     for(int i=0;i<steps;++i) {
       const auto result=engine->step(dt);
       const auto& vehicle=engine->vehicle();
+      std::ostringstream frame;
+      frame << std::setprecision(9);
       if(i)out<<",";
-      out<<"{\"t\":"<<engine->simulationTime()<<",\"pose\":";
-      pose(out,{vehicle.x(),vehicle.y(),vehicle.yaw(),0.0});
-      out<<",\"speed\":"<<vehicle.speed()<<",\"steering\":"<<vehicle.steer()
+      frame<<"{\"t\":"<<engine->simulationTime()<<",\"pose\":";
+      pose(frame,{vehicle.x(),vehicle.y(),vehicle.yaw(),0.0});
+      frame<<",\"speed\":"<<vehicle.speed()<<",\"steering\":"<<vehicle.steer()
          <<",\"state\":"<<static_cast<int>(result.state)
          <<",\"planning_ok\":"<<(result.planning.success?"true":"false")
          <<",\"trajectory\":[";
       const auto& points=result.planning.trajectory.points;
       for(std::size_t j=0;j<points.size();++j) {
-        if(j)out<<",";
-        pose(out,points[j].pose);
+        if(j)frame<<",";
+        pose(frame,points[j].pose);
       }
-      out<<"]}";
+      frame<<"]}";
+      out<<frame.str();
+#ifdef __EMSCRIPTEN__
+      const auto payload=frame.str();
+      EM_ASM({ if(Module.onFrame) Module.onFrame(UTF8ToString($0)); }, payload.c_str());
+      emscripten_sleep(static_cast<unsigned>(dt*1000));
+#endif
     }
     out << "]}\n";
     if(!out)throw std::runtime_error("write failed");

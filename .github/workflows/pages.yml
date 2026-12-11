@@ -33,10 +33,11 @@ jobs:
           node --check studio/studio.js
           node --check studio/tools.js
           node --check studio/sim-worker.js
+          node --check studio/workbench.js
       - name: Generate real C++ recordings
         run: |
           mkdir -p site/recordings
-          cp studio/index.html studio/style.css studio/studio.js studio/tools.html studio/tools.js studio/sim-worker.js site/
+          cp studio/index.html studio/style.css studio/studio.js studio/tools.html studio/tools.js studio/sim-worker.js studio/workbench.js studio/workbench.css site/
           cp build-wasm/simulator.js build-wasm/simulator.wasm site/
           for scene in ring_demo mining_haul port_transport agriculture_route; do
             ./build-native/ros2drive_sim --scenario "$scene" --steps 800 --output "site/recordings/$scene.json"
