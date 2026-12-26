@@ -1,4 +1,19 @@
-# Low-Speed Autonomy Runtime (ROS 2 / C++)
+# ROS2Drive · 低速无人车仿真与自动驾驶系统
+
+**[在线打开 Studio](https://frankwang98.asia/ROS2Drive/)** · [本地运行 C++ 仿真](docs/native-simulation.md) · [系统架构](docs/architecture.md)
+
+首次体验建议从港口运输场景 `port_transport` 开始。在 Studio 中回放车辆运动，观察规划轨迹与实际行驶路线。要试验自己的路线，可在 Map & Route 中编辑路径和圆形障碍物，运行 WebAssembly 仿真，再到 Trajectory Analyzer 查看轨迹。
+
+```mermaid
+flowchart TD
+  A[场景与任务] --> B[C++ VehicleRuntime]
+  B --> C[规划与控制]
+  C --> D[安全检查]
+  D --> E[车辆仿真]
+  E -->|车辆状态| B
+  E --> F[轨迹记录与 Studio 回放]
+```
+
 
 面向矿山、港口、农业等低速无人车辆的**场景无关 Autonomy Runtime 参考实现**。环形道路只是默认教学场景，不是运行时架构的边界。
 
@@ -11,7 +26,6 @@
 
 The project has three core parts: **Runtime** (vehicle autonomy), **Simulator** (native execution and regression), and **Studio** (browser engineering tools). Studio is static and local-first, with no additional server or database. Its Map & Route editor exports draft JSON/CSV, Trajectory Analyzer compares local CSV geometry and fields, and Toolkit provides angle, rigid transform, bicycle-model and stopping-distance calculations. The browser simulator uses the same C++ core compiled to WebAssembly. Custom route and circular obstacles are executable via the Map & Route editor; lane and stop layers remain visual drafts. The latest result is stored locally in IndexedDB for replay and trajectory analysis. Each run is limited to 1200 steps (60 s at default dt); CSV comparison is visual, not synchronized error evaluation. No server is required. Browser build and execution must pass Pages CI and browser validation.
 
-[**Open online Studio (GitHub Pages)**](https://frankwang98.github.io/ROS2Drive/) · Four prerecorded C++ scenarios, no installation required. Availability depends on the Pages deployment. This is replay, not live simulation.
 
 > Experimental ROS-free C++ runner and browser viewer. GitHub Actions builds and runs the native smoke tests on macOS and Ubuntu; see [native CI](https://github.com/frankwang98/ROS2Drive/actions/workflows/native.yml) and [native setup](docs/native-simulation.md).
 
@@ -27,7 +41,7 @@ python3 -m http.server 8000
 # http://localhost:8000/studio/
 ```
 
-The browser Studio renders recorded output from the **same C++ VehicleRuntime / SimulationEngine** as the ROS build; no duplicate JS planning or physics engine. It currently provides playback, planned trajectory and vehicle visualization, plus **draft waypoint editing/export**. The exported draft is **not yet imported by the native runner**. Studio does not provide live ROS/WebSocket visualization or execute edited routes. The separate Cloud MQTT bridge is not part of this Studio workflow.
+Studio supports recorded playback and in-browser WebAssembly simulation. The native CLI and the browser run separately. Studio does not stream live ROS or MQTT telemetry.
 
 ### Four scenarios
 
