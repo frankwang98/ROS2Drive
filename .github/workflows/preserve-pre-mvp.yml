@@ -1,0 +1,18 @@
+name: Preserve pre-MVP tag
+on:
+  push:
+    branches: [mvp/2d-route-workbench]
+    paths: [.github/workflows/preserve-pre-mvp.yml]
+permissions:
+  contents: write
+jobs:
+  tag:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a3da67637d596ff771c4ee6f89ae1670b8a624f7
+      - name: Create baseline tag without overwriting
+        run: |
+          git tag pre-mvp-20270101 a3da67637d596ff771c4ee6f89ae1670b8a624f7
+          git push origin refs/tags/pre-mvp-20270101
