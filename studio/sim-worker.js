@@ -24,11 +24,13 @@ self.onmessage=async e=>{
       },
       onDone:()=>{
         if(terminal)return;
-        if(count!==e.data.steps){fail('Incomplete simulation: '+count+' / '+e.data.steps+' frames');return;}
+        if(e.data.mvp ? (count<1||count>e.data.steps) : count!==e.data.steps){fail('Incomplete simulation: '+count+' / '+e.data.steps+' frames');return;}
         terminal=true;self.postMessage({done:true});
       }
     });
     m.FS.writeFile('/custom.map',e.data.text);
-    await m.callMain(['--scenario',e.data.scene,'--map','/custom.map','--steps',String(e.data.steps),'--output','/recording.json']);
+    const args=['--scenario',e.data.scene,'--map','/custom.map','--steps',String(e.data.steps),'--output','/recording.json'];
+    if(e.data.mvp) args.push('--mvp','--fault',e.data.fault||'none');
+    await m.callMain(args);
   }catch(err){fail(err);}
 };
