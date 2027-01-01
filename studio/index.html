@@ -1,1 +1,30 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ROS2Drive Studio</title><link rel="stylesheet" href="workbench.css"></head><body><header><strong>ROS2Drive <span>Studio</span></strong><span id="status" role="status">初始化</span><a href="tools.html#toolkit">辅助工具</a></header><main><aside><h2>场景与路线</h2><label>场景<select id="scene"><option value="port_transport">港口运输</option><option value="ring_demo">环形道路</option><option value="mining_haul">矿区运输</option><option value="agriculture_route">农业作业</option></select></label><label>路线<select id="route"></select></label><div class="buttons"><button id="new">新建</button><button id="copy">复制</button><button id="delete">删除</button></div><label>路线名称<input id="name"></label><h2>编辑路线</h2><label>操作<select id="mode"><option value="view">浏览 / 平移</option><option value="add">添加路点</option><option value="move">选择 / 拖拽</option></select></label><label>路点<select id="point"></select></label><div class="xy"><label>X / m<input id="x" type="number" step="0.1"></label><label>Y / m<input id="y" type="number" step="0.1"></label></div><div class="buttons"><button id="apply">应用</button><button id="remove">删除点</button><button id="undo">撤销</button></div><p id="summary"></p><h2>图层</h2><label class="check"><input type="checkbox" id="lanes" checked>道路</label><label class="check"><input type="checkbox" id="obstacles" checked>障碍物</label><label class="check"><input type="checkbox" id="plan" checked>规划轨迹</label><label class="check"><input type="checkbox" id="trail" checked>历史轨迹</label><label class="check"><input type="checkbox" id="follow">跟随车辆</label></aside><section class="viewport"><canvas id="map"></canvas><div class="overlay"><button id="fit">适配地图</button><span id="cursor"></span></div><div id="scale"></div></section><aside><h2>实时状态</h2><dl id="telemetry"></dl><h2>运行记录</h2><pre id="events" role="log"></pre></aside></main><footer><button id="run" class="primary">▶ 执行路线</button><button id="stop" disabled>停止仿真</button><label>时长 <select id="duration"><option value="60">60 s</option><option value="120">120 s</option><option value="300">300 s</option></select></label><span id="elapsed">0.00 s</span><span class="note">浏览器内 C++ 仿真 · 路线仅在本次会话内缓存</span></footer><script src="workbench.js?v=__BUILD_SHA__"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROS2Drive · 2D Route Lab</title>
+<link rel="stylesheet" href="mvp.css?v=__BUILD_SHA__">
+</head>
+<body>
+<header><div class="brand"><span class="brand-icon">↗</span><b>ROS2Drive</b><small>2D Route Lab</small></div><span class="tag">C++ / WASM · 本地二维仿真</span><a href="https://github.com/frankwang98/ROS2Drive">GitHub ↗</a></header>
+<main>
+<section class="board">
+<div class="board-head"><div><p class="eyebrow">01 / ROUTE</p><h1>路线与障碍物</h1><p>点击地图绘制路线；首尾自动标记为起点和终点。</p></div><div class="actions"><button id="example">示例路线</button><button id="clear">新建路线</button><label class="button">导入 CSV<input id="csv" type="file" accept=".csv,text/csv" hidden></label></div></div>
+<div class="map-wrap">
+<canvas id="map" aria-label="二维路线和车辆仿真地图"></canvas>
+<div class="map-tools" role="group" aria-label="地图操作"><button id="drawMode" aria-pressed="true">＋ 路点</button><button id="obstacleMode" aria-pressed="false">＋ 障碍物</button><button id="moveMode" aria-pressed="false">编辑</button><button id="panMode" aria-pressed="false">平移</button><button id="undo" aria-label="撤销">↶</button><button id="remove" aria-label="删除选中元素">删除</button><button id="fit">适配</button><button id="zoomIn" aria-label="放大">+</button><button id="zoomOut" aria-label="缩小">−</button></div>
+<div class="map-info"><span id="cursor">X / Y · m</span><span id="scale">10 m</span></div>
+</div>
+<div class="legend"><span><i class="blue"></i>参考路线</span><span><i class="gold"></i>规划轨迹</span><span><i class="green"></i>实际轨迹</span><span><i class="red"></i>模拟障碍物</span><span id="routeInfo"></span></div>
+<div class="runbar"><button class="primary" id="run">▶ 下发路线 · 仿真</button><button id="cancel" disabled>取消计算</button><span id="status" role="status">就绪</span></div>
+<div class="playbar"><button id="play" disabled>播放</button><input type="range" id="seek" min="0" max="0" value="0" aria-label="仿真回放进度" disabled><span id="elapsed">0.0 s</span><label>倍速 <select id="speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select></label></div>
+</section>
+<aside>
+<div class="panel"><p class="eyebrow">02 / RUNTIME</p><h2>车辆状态</h2><strong id="verdict" class="verdict">待下发</strong><div id="telemetry" class="telemetry"></div><p id="resultNote" class="subtle">车速、转角、跟踪误差均来自 C++ 仿真。</p><button id="export" disabled>导出仿真报告 JSON</button></div>
+<div class="panel"><p class="eyebrow">03 / SAFETY</p><h2>安全模块</h2><div class="safety-row"><span>当前动作</span><b id="safety">—</b></div><div id="faults" class="faults"><p class="subtle">暂无故障数据</p></div><details><summary>模拟故障测试</summary><label>注入故障（仿真第 3 秒）<select id="fault"><option value="none">不注入</option><option value="localization">定位丢失</option><option value="obstacle-feed">模拟障碍物数据断流</option><option value="estop">软件急停</option></select></label><label>新障碍物半径（m）<input id="radius" type="number" min="0.2" max="10" step="0.1" value="1"></label><p class="subtle">真实感知未接入。故障等级与最终动作分别由现有 Runtime SafetyManager 报告；支持报告、降级、停车、急停，默认故障策略以停车为主。</p></details><div id="events" class="events" aria-label="安全事件"></div></div>
+<a class="advanced" href="legacy.html">历史场景与调试工具 ↗</a><a class="advanced" href="tools.html#toolkit">其他工程工具 ↗</a>
+<p class="disclaimer">仅用于教学与工程仿真。不是实车控制、功能安全认证或车规级验证。</p>
+</aside>
+</main>
+<script src="mvp.js?v=__BUILD_SHA__"></script>
+</body></html>

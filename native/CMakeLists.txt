@@ -34,6 +34,8 @@ add_test(NAME native_agriculture_smoke COMMAND ros2drive_sim --scenario agricult
 
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
+  add_test(NAME native_mvp_routes
+    COMMAND "${Python3_EXECUTABLE}" "${SDC_ROOT}/native/test_mvp.py" "$<TARGET_FILE:ros2drive_sim>")
   add_test(NAME native_live_protocol
     COMMAND "${Python3_EXECUTABLE}" "${SDC_ROOT}/native/test_live_protocol.py" "$<TARGET_FILE:ros2drive_live>")
 endif()
